@@ -6,7 +6,9 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "lint": "next lint"
+    "lint": "next lint",
+    "credentials:import": "node scripts/import-linkedin-certifications.mjs",
+    "test:credentials": "node --test scripts/import-linkedin-certifications.test.mjs"
   },
   "dependencies": {
     "@gsap/react": "^2.1.2",

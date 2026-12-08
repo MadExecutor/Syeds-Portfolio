@@ -122,6 +122,18 @@ export default function Portfolio() {
             </a>
           ))}
           <Link
+            className="nav-item"
+            data-nav-item="Credentials"
+            href="/credentials"
+            onPointerEnter={(event) => {
+              if (event.pointerType === "mouse") setHoveredNavItem("Credentials");
+            }}
+            onFocus={() => setHoveredNavItem("Credentials")}
+            onClick={() => setMenuOpen(false)}
+          >
+            Credentials
+          </Link>
+          <Link
             className="nav-blog"
             data-nav-item="Blog"
             href="/articles"
