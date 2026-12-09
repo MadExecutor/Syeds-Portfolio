@@ -91,10 +91,10 @@ export function parseCertificationsCsv(contents) {
   if (!headers) throw new Error("The CSV is empty.");
   const columns = {
     title: findColumn(headers, ["name", "certificationname", "certificatename", "title"]),
-    issuer: findColumn(headers, ["issuingorganization", "issuer", "organization"]),
-    issueDate: findColumn(headers, ["issuedate", "dateissued"]),
-    expirationDate: findColumn(headers, ["expirationdate", "expirydate", "dateexpires"]),
-    credentialId: findColumn(headers, ["credentialid", "id"]),
+    issuer: findColumn(headers, ["issuingorganization", "authority", "issuer", "organization"]),
+    issueDate: findColumn(headers, ["issuedate", "dateissued", "startedon"]),
+    expirationDate: findColumn(headers, ["expirationdate", "expirydate", "dateexpires", "finishedon"]),
+    credentialId: findColumn(headers, ["credentialid", "licensenumber", "id"]),
     verificationUrl: findColumn(headers, ["credentialurl", "verificationurl", "url"]),
   };
 
@@ -139,26 +139,37 @@ function normalizedIdentity(value) {
   return value.trim().toLowerCase().replace(/\/+$/, "");
 }
 
+function canonicalTitle(value) {
+  const title = normalizedIdentity(value).replace(/[^a-z0-9]+/g, " ").trim();
+  if (title.includes("cyber security")) return "cyber security";
+  if (title.includes("data analytics") || title.includes("data science and analytics")) return "data analytics";
+  return title;
+}
+
 function findExistingIndex(records, incoming) {
   const sameCredentialId = incoming.credentialId
-    ? records.findIndex((record) => record.category === "certification" &&
+    ? records.findIndex((record) => (record.category === "certification" || record.category === "badge") &&
       record.credentialId &&
+      canonicalTitle(record.title) === canonicalTitle(incoming.title) &&
       normalizedIdentity(record.credentialId) === normalizedIdentity(incoming.credentialId))
     : -1;
   if (sameCredentialId >= 0) return sameCredentialId;
 
   const sameUrl = incoming.verificationUrl
-    ? records.findIndex((record) => record.category === "certification" &&
+    ? records.findIndex((record) => (record.category === "certification" || record.category === "badge") &&
       record.verificationUrl &&
+      canonicalTitle(record.title) === canonicalTitle(incoming.title) &&
       normalizedIdentity(record.verificationUrl) === normalizedIdentity(incoming.verificationUrl))
     : -1;
   if (sameUrl >= 0) return sameUrl;
 
-  return records.findIndex((record) => record.category === "certification" &&
-    normalizedIdentity(record.title) === normalizedIdentity(incoming.title) &&
-    normalizedIdentity(record.issuer) === normalizedIdentity(incoming.issuer) &&
-    (!record.credentialId || !incoming.credentialId) &&
-    (!record.verificationUrl || !incoming.verificationUrl));
+  return records.findIndex((record) =>
+    (record.category === "certification" || record.category === "badge") &&
+    canonicalTitle(record.title) === canonicalTitle(incoming.title) &&
+    (!record.credentialId || !incoming.credentialId ||
+      normalizedIdentity(record.credentialId) === normalizedIdentity(incoming.credentialId)) &&
+    (!record.verificationUrl || !incoming.verificationUrl ||
+      normalizedIdentity(record.verificationUrl) === normalizedIdentity(incoming.verificationUrl)));
 }
 
 export function mergeCertifications(records, imported) {
@@ -174,9 +185,15 @@ export function mergeCertifications(records, imported) {
       continue;
     }
 
+    const existingCategory = merged[index].category;
+    const categoryToPreserve =
+      existingCategory === "badge" || existingCategory === "achievement"
+        ? existingCategory
+        : incoming.category;
     merged[index] = {
       ...merged[index],
       ...Object.fromEntries(Object.entries(incoming).filter(([, value]) => value !== undefined)),
+      category: categoryToPreserve,
     };
     updated += 1;
   }

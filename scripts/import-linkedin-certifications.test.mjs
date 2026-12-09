@@ -19,6 +19,19 @@ test("parses quoted CSV fields and maps LinkedIn export columns", () => {
   assert.equal(credential.verificationUrl, "https://example.com/verify/123");
 });
 
+test("maps LinkedIn Certifications.csv export headers", () => {
+  const [credential] = parseCertificationsCsv(
+    "Name,Url,Authority,Started On,Finished On,License Number\n" +
+    "CCNA Routing and Switching,https://example.com/cert,Example Authority,Mar 2025,Jun 2025,CCNA-123",
+  );
+  assert.equal(credential.title, "CCNA Routing and Switching");
+  assert.equal(credential.issuer, "Example Authority");
+  assert.equal(credential.issueDate, "Mar 2025");
+  assert.equal(credential.expirationDate, "Jun 2025");
+  assert.equal(credential.credentialId, "CCNA-123");
+  assert.equal(credential.verificationUrl, "https://example.com/cert");
+});
+
 test("rejects non-HTTPS credential links and malformed export headers", () => {
   assert.throws(
     () => parseCertificationsCsv(sampleCsv.replace("https://example.com", "http://example.com")),
