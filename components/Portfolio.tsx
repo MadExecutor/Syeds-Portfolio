@@ -254,7 +254,9 @@ export default function Portfolio() {
                   <p>{project.description}</p>
                   <div className="tag-list">{project.stack.map((tag) => <span key={tag}>{tag}</span>)}</div>
                   <div className="project-note">
-                    {project.url ? "CASE STUDY DETAILS" : "CASE STUDY DETAILS & LINKS TO BE ADDED"}
+                    <Link href={`/projects/${project.slug}`}>View case study <ArrowUpRight size={13} /></Link>
+                    {project.url && <a href={project.url} target="_blank" rel="noreferrer">Live demo <ArrowUpRight size={13} /></a>}
+                    {project.github && <a href={project.github} target="_blank" rel="noreferrer">GitHub <ArrowUpRight size={13} /></a>}
                   </div>
                 </div>
               </Reveal>
